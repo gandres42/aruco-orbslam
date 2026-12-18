@@ -44,3 +44,10 @@ Start the node by running `ros2 run aruco_orbslam slam`.  3D map points, poses, 
 `/aruco/pose`: PoseStamped
 
 `/aruco/pointcloud`: PointCloud2
+
+`/aruco/scale`: Float32
+
+Paths, poses and the point cloud are published unscaled, in ORB-SLAM's own units.  Multiply positions by the value on `/aruco/scale` (metres per SLAM unit) to get metres.  With anchoring enabled, the anchor's configured position is divided by the current scale, so scaled output puts the anchor tag at its configured pose.
+
+### Running over a dataset
+`ros2 run aruco_orbslam rescale_bag <input bag>` starts the node, plays the input bag into it, and records `/aruco/path`, `/aruco/scale` and the sensor topics to a bag in `~/aruco_ws/bags/`.  When playback ends, it writes a copy of the bag with every `/aruco/path` message multiplied by the final `/aruco/scale` estimate, so that path is in metres.  Use `-o` to choose the output bag, `-r` to slow playback if the node can't keep up, `--keep-raw` to keep the unscaled recording, and `--rescale-only` to treat the input bag as an existing recording and only rescale it.

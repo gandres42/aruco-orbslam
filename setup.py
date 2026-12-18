@@ -27,6 +27,7 @@ setup(
     entry_points={
         'console_scripts': [
             'slam = aruco_orbslam.slam:main',
+            'rescale_bag = aruco_orbslam.rescale_bag:main',
         ],
     },
 )

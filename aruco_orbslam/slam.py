@@ -392,7 +392,8 @@ class ScaledOrbNode(Node):
                 self.update_scale(frame, detections, poses[-1])
                 self.update_anchor(detections, timestamps[-1], poses[-1])
 
-        # publish SLAM trajectory, current pose and pointcloud, once anchored if anchoring is enabled
+        # publish SLAM trajectory, current pose and pointcloud in slam units (unscaled, scale goes out on its own
+        # topic), once anchored if anchoring is enabled
         if len(timestamps) and (self.anchor_id is None or self.anchored()):
             rotation, translation = self.alignment(timestamps, poses)
             header = Header(stamp=msg.header.stamp, frame_id=self.frame_id)
@@ -492,11 +493,15 @@ class ScaledOrbNode(Node):
             self.get_logger().info(f'anchor tag {self.anchor_id} seen {self.anchor_min_observations} times, aligning output to it')
 
     def alignment(self, timestamps, poses):
-        """rotation and translation taking scaled slam world points to the published frame"""
+        """rotation and translation taking (unscaled) slam world points to the published frame, in slam units
+
+        the published frame stays in slam units, multiply by the scale topic for metres. when anchored, the anchor's
+        configured position and the tag offsets (both metric) are divided by the current scale, so scaling the
+        published output puts the anchor tag at its configured pose"""
         if not self.anchored():
             # first camera pose becomes the origin, with its body axes in ROS convention (x forward, z up)
             rotation = CV_TO_ROS @ poses[0, :, :3].T
-            return rotation, -self.scale * rotation @ poses[0, :, 3]
+            return rotation, -rotation @ poses[0, :, 3]
 
         # camera pose at each sighting, refined by orbslam where that frame is still in the (time ordered) trajectory
         sample_times, camera_poses, tag_rotations, tag_translations = (np.array(column) for column in zip(*self.anchor_samples))
@@ -505,17 +510,18 @@ class ScaledOrbNode(Node):
         camera_poses[found] = poses[index[found]]
         camera_rotations, camera_positions = camera_poses[:, :, :3], camera_poses[:, :, 3]
 
-        # average anchor tag pose in the scaled slam world
+        # average anchor tag pose in the slam world, tag offsets converted from metres to slam units
         tag_rotation = R.from_matrix(camera_rotations @ tag_rotations).mean().as_matrix()
-        tag_position = np.mean(self.scale * camera_positions + np.einsum('nij,nj->ni', camera_rotations, tag_translations), axis=0)
+        tag_position = np.mean(camera_positions + np.einsum('nij,nj->ni', camera_rotations, tag_translations) / self.scale, axis=0)
 
-        # move the tag onto its configured pose: T_out = T_anchor * inv(T_tag)
+        # move the tag onto its configured pose (in slam units): T_out = T_anchor * inv(T_tag)
         rotation = self.anchor_rotation @ tag_rotation.T
-        return rotation, self.anchor_position - rotation @ tag_position
+        return rotation, self.anchor_position / self.scale - rotation @ tag_position
 
     def to_path(self, header, poses, rotation, translation):
-        """slam camera-to-world poses as a path in the published frame, with camera body axes in ROS convention"""
-        positions = (self.scale * poses[:, :, 3] @ rotation.T + translation) @ CAMERA_ROTATION.T
+        """slam camera-to-world poses as a path in the published frame (slam units, unscaled), with camera body axes
+        in ROS convention"""
+        positions = (poses[:, :, 3] @ rotation.T + translation) @ CAMERA_ROTATION.T
         quaternions = R.from_matrix(CAMERA_ROTATION @ rotation @ poses[:, :, :3] @ CV_TO_ROS.T).as_quat()  # x, y, z, w
         return Path(header=header, poses=[
             PoseStamped(header=header, pose=Pose(position=Point(x=x, y=y, z=z), orientation=Quaternion(x=qx, y=qy, z=qz, w=qw)))
@@ -541,7 +547,7 @@ class ScaledOrbNode(Node):
         self.last_pointcloud_time = now
 
         points = np.array(self.slam.get_map_points(self.pointcloud_min_observations), dtype=np.float64).reshape(-1, 3)
-        points = self.scale * points @ rotation.T + translation
+        points = points @ rotation.T + translation
         self.pointcloud_publisher.publish(point_cloud2.create_cloud_xyz32(header, points.astype(np.float32)))
 
 def main(args=None):
