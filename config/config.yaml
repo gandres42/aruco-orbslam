@@ -18,6 +18,10 @@ Aruco.dictionary: "DICT_6X6_50"
 
 # Tag sizes
 Aruco.tags:
+  # - { id: 14, size: 0.14 }
+  # - { id: 12, size: 0.19 }
+  # - { id: 7, size: 0.9 }
+  # - { id: 15, size: 0.14 }
   - { id: 14, size: 0.15 }
   - { id: 12, size: 0.20 }
   - { id: 7, size: 0.10 }
@@ -27,7 +31,11 @@ Aruco.tags:
   - { id: 18, size: 0.05 }
 
 # ARUCO ANCHOR ----------------------------------------------------------------
-# anchor tag id (must be listed in Aruco.tags, remove or set negative to disable)
+# 1 to align output to the anchor tag (published once it has been seen enough), 0 to start
+# odometry at the origin (first camera pose, x forward, z up) and publish immediately
+Anchor.use_anchor: 0
+
+# anchor tag id (must be listed in Aruco.tags)
 Anchor.id: 14
 
 # the anchor pose is averaged over the most recent Anchor.history sightings (one per
@@ -44,9 +52,16 @@ Anchor.ry: 0.0
 Anchor.rz: 0.0
 
 # SCALE RECOVERY --------------------------------------------------------------
-# scale is the median of the most recent Scale.history samples (one per tracked frame
-# with tracked features on a known tag)
+# scale is the centre of a gaussian fitted to the most recent Scale.history samples (one per
+# tracked frame with tracked features on a known tag), their median until there are 20
 Scale.history: 1000
+# live matplotlib histogram of the scale samples, redrawn every camera frame (1 on, 0 off, needs a display)
+Scale.plot: 1
+
+# TRAJECTORY ------------------------------------------------------------------
+# gaussian smoothing (sigma, seconds) of the published path between keyframes, which stay
+# exact. the newest poses are fitted from past frames only, so are noisier. 0 disables
+Trajectory.smoothing: 0.15
 
 # Required keyframe observations before a point is published
 PointCloud.minObservations: 10
@@ -80,7 +95,7 @@ Camera.fps: 24.0
 Camera.RGB: 0
 
 # ORB extractor
-ORBextractor.nFeatures: 2000
+ORBextractor.nFeatures: 1000
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 12
 ORBextractor.iniThFAST: 20
@@ -98,3 +113,5 @@ Viewer.ViewpointX: 0
 Viewer.ViewpointY: -0.7
 Viewer.ViewpointZ: -1.8
 Viewer.ViewpointF: 500
+Camera.width: 1920
+Camera.height: 1080

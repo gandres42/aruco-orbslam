@@ -31,6 +31,8 @@ Update `Aruco.dictionary` to the correct dictionary and `Aruco.tags` to include 
 ### Anchor Configuration
 A single tag is used as an anchor to place SLAM outputs in a set frame.  Update `Anchor` settings to provide the real position and rotation of a single tag.  The current configuration is set up for the Hinsdale 2025 dataset.
 
+Set `Anchor.use_anchor: 0` to disable anchoring.  Odometry then starts at the origin: the first camera pose is placed at (0, 0, 0) with identity orientation (x forward, y left, z up), and outputs are published immediately instead of waiting for anchor sightings.
+
 ### SLAM Configuration
 Toggle ORB-SLAM3's Pangolin visualization using `Viewer.UseViewer`
 
