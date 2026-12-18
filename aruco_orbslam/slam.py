@@ -183,14 +183,14 @@ def fit_gaussian(samples, min_samples=20, bins=40):
     return float(peak / width), float(centre), float(sigma)
 
 class ScaleDistributionPlot:
-    """live histogram of the scale samples on ax, with the scale in use and the samples' median marked, and the
-    gaussian fit from fit_gaussian drawn over it
+    """live histogram of the scale samples on ax, with the scale in use marked and the gaussian fit from fit_gaussian
+    drawn over it
 
     cheap enough to call update() on every frame: the axes are built once, and the changing artists are blitted over
     a cached background, with a full redraw only when the y axis steps (to the next 1, 2, 5 x 10^n) or the window
-    changes. the x axis is fixed (0 to 3 by default), the count of samples outside it is noted in the title"""
+    changes. the x axis is fixed (0 to 5 by default), the count of samples outside it is noted in the title"""
 
-    def __init__(self, ax, low=0.0, high=3.0, bin_width=0.025):
+    def __init__(self, ax, low=0.0, high=5.0, bin_width=0.025):
         from matplotlib.collections import PolyCollection
         self.ax = ax
         self.canvas = ax.figure.canvas
@@ -211,20 +211,14 @@ class ScaleDistributionPlot:
         self.bars = ax.add_collection(PolyCollection([], facecolor='#257de0', edgecolor='#ffffff'))
         self.curve, = ax.plot([], [], color='#f47230', linewidth=2)
         self.curve_label = ax.text(0, 0, '', color='#191919', fontsize=9, ha='left', va='bottom', clip_on=True)
-        # labels sit on opposite sides of their lines so they don't overlap when the two values are close
-        self.markers = [
-            (ax.axvline(np.nan, color='#191919', linestyle=style, linewidth=1.5),
-             ax.text(0, 0, '', color='#191919', fontsize=9, ha=align, va='top', clip_on=True), name, align)
-            for name, style, align in (('median', '--', 'left'), ('in use', '-', 'right'))
-        ]
+        self.scale_line = ax.axvline(np.nan, color='#191919', linewidth=1.5)
+        self.scale_label = ax.text(0, 0, '', color='#191919', fontsize=9, ha='left', va='top', clip_on=True)
         self.title = ax.set_title('', color='#191919', loc='left')
         ax.set_xlim(low, high)
         ax.set_ylim(0, 10)
 
         # changing artists are left out of full redraws and drawn over the cached background instead
-        self.dynamic = [self.bars, self.curve, self.curve_label, self.title]
-        for line, label, _, _ in self.markers:
-            self.dynamic += [line, label]
+        self.dynamic = [self.bars, self.curve, self.curve_label, self.scale_line, self.scale_label, self.title]
         for artist in self.dynamic:
             artist.set_animated(True)
         self.background = None
@@ -269,11 +263,10 @@ class ScaleDistributionPlot:
         if rescaled:
             self.ax.set_ylim(0, ymax)
 
-        values = (float(np.median(samples)), scale) if len(samples) else (np.nan, np.nan)
-        for (line, label, name, align), value in zip(self.markers, values):
-            line.set_xdata([value, value])
-            label.set_position((value if np.isfinite(value) else 0, ymax))
-            label.set_text('' if not np.isfinite(value) else f' {name} {value:.4f}' if align == 'left' else f'{name} {value:.4f} ')
+        shown = len(samples) > 0 and np.isfinite(scale)
+        self.scale_line.set_xdata([scale, scale] if shown else [np.nan, np.nan])
+        self.scale_label.set_position((scale if shown else 0, ymax))
+        self.scale_label.set_text(f' in use {scale:.4f}' if shown else '')
 
         outside = len(samples) - int(counts.sum())
         low, high = self.edges[0], self.edges[-1]

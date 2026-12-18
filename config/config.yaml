@@ -61,7 +61,7 @@ Scale.plot: 1
 # TRAJECTORY ------------------------------------------------------------------
 # gaussian smoothing (sigma, seconds) of the published path between keyframes, which stay
 # exact. the newest poses are fitted from past frames only, so are noisier. 0 disables
-Trajectory.smoothing: 0.15
+Trajectory.smoothing: 0.25
 
 # Required keyframe observations before a point is published
 PointCloud.minObservations: 10
@@ -99,7 +99,7 @@ ORBextractor.nFeatures: 1000
 ORBextractor.scaleFactor: 1.2
 ORBextractor.nLevels: 12
 ORBextractor.iniThFAST: 20
-ORBextractor.minThFAST: 12
+ORBextractor.minThFAST: 8
 
 # Viewer (only used when Viewer.UseViewer is True)
 Viewer.UseViewer: False
