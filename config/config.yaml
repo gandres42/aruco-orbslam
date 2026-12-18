@@ -18,10 +18,6 @@ Aruco.dictionary: "DICT_6X6_50"
 
 # Tag sizes
 Aruco.tags:
-  # - { id: 14, size: 0.14 }
-  # - { id: 12, size: 0.19 }
-  # - { id: 7, size: 0.9 }
-  # - { id: 15, size: 0.14 }
   - { id: 14, size: 0.15 }
   - { id: 12, size: 0.20 }
   - { id: 7, size: 0.10 }
@@ -52,10 +48,10 @@ Anchor.ry: 0.0
 Anchor.rz: 0.0
 
 # SCALE RECOVERY --------------------------------------------------------------
-# scale is the centre of a gaussian fitted to the most recent Scale.history samples (one per
-# tracked frame with tracked features on a known tag), their median until there are 20
+# number of samples to include in scale estimation
 Scale.history: 1000
-# live matplotlib histogram of the scale samples, redrawn every camera frame (1 on, 0 off, needs a display)
+
+# enable or disable a live matplotlib histogram of scale estimation
 Scale.plot: 1
 
 # TRAJECTORY ------------------------------------------------------------------
